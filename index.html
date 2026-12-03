@@ -1263,7 +1263,6 @@ function renderHistory(){
       champBlock(s)));
   });
   out.push(wall);
-  out.push(...seasonHighlights(SE));
 
   const T = {}; keys.forEach(k => T[k] = { W:0, L:0, T:0, pf:0, pa:0, titles:0, best:null });
   SE.forEach(s => Object.entries(s.teams).forEach(([k,t]) => {
@@ -1302,6 +1301,7 @@ function renderHistory(){
   if (mp) R.push(row("Most points in a season", mp.n + " · " + mp.s, fmt1(mp.v)));
   if (bs) R.push(row("Best regular-season record", bs.n + " · " + bs.s, bs.rec));
   if (R.length) out.push(el("h3",{class:"h3"}, "League records"), el("section",{class:"matchup"}, R), el("p",{class:"note"}, "Regular-season games only."));
+  out.push(...seasonHighlights(SE));
 
   const grid = el("tbody");
   keys.forEach(k => grid.append(el("tr",{}, el("td",{}, keyLink(k, SE)), SE.map(s => {
@@ -1379,7 +1379,7 @@ function seasonHighlights(SE){
   if (!list.length) return [];
   if (!list.some(s => s.season === S.hiSeason)) S.hiSeason = list[0].season;
   const s = list.find(x => x.season === S.hiSeason);
-  const sel = el("select",{"aria-label":"Season"}, list.map(x => el("option",{value:x.season}, x.season + " season" + (x.current ? " (so far)" : ""))));
+  const sel = el("select",{"aria-label":"Season"}, list.map(x => el("option",{value:x.season}, x.season + " season")));
   sel.value = s.season; sel.onchange = () => { S.hiSeason = sel.value; render(); };
   const nm = k => (s.teams[k] || {}).name || "?";
   const kl = k => keyLink(k, SE);
