@@ -1,0 +1,52 @@
+{
+  "posts": [
+    {
+      "id": 1791824537688,
+      "title": "Welcome!",
+      "body": "Here’s a quick website for our dynasty league! Really just a way for me to make the power rankings more fun.\nWe can also use this board for league updates/random comments people want to immortalize. \nUpcoming: function to see all your Yahoo, ESPN, and Sleeper league team scores on the same page.",
+      "date": "2026-10-12T17:02:17.688Z"
+    }
+  ],
+  "power": [
+    {
+      "roster_id": 9,
+      "blurb": ""
+    },
+    {
+      "roster_id": 6,
+      "blurb": ""
+    },
+    {
+      "roster_id": 3,
+      "blurb": ""
+    },
+    {
+      "roster_id": 5,
+      "blurb": ""
+    },
+    {
+      "roster_id": 1,
+      "blurb": ""
+    },
+    {
+      "roster_id": 2,
+      "blurb": ""
+    },
+    {
+      "roster_id": 4,
+      "blurb": ""
+    },
+    {
+      "roster_id": 8,
+      "blurb": ""
+    },
+    {
+      "roster_id": 10,
+      "blurb": ""
+    },
+    {
+      "roster_id": 7,
+      "blurb": ""
+    }
+  ]
+}
