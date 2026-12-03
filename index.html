@@ -1470,13 +1470,21 @@ function draftTable(d){
   }
   const cell = {}; d.picks.forEach(p => cell[p.r + "-" + p.s] = p);
   const rounds = d.rounds || Math.max(...d.picks.map(p => p.r));
+  const own = {};
+  for (let i = 1; i <= slotsN; i++) {
+    let rid = d.slots[i];
+    if (rid == null) { const u = Object.keys(d.order || {}).find(k => d.order[k] === i), r = u && S.rosters.find(x => x.owner_id === u); if (r) rid = r.roster_id; }
+    if (rid == null) { const c = {}; d.picks.filter(p => p.s === i).forEach(p => c[p.rid] = (c[p.rid] || 0) + 1); const t = Object.entries(c).sort((a,b) => b[1] - a[1])[0]; if (t) rid = +t[0]; }
+    own[i] = rid;
+  }
   const head = el("tr",{}, el("th",{class:"rd"}, "Rd"), Array.from({ length: slotsN }, (_, i) => {
-    const rid = d.slots[i + 1]; return el("th",{}, rid != null ? teamOf(rid).name : "Slot " + (i + 1)); }));
+    const rid = own[i + 1];
+    return el("th",{}, rid != null ? [teamOf(rid).name, teamOf(rid).owner ? el("small",{style:"display:block;color:var(--chalk-dim);font-weight:400"}, teamOf(rid).owner) : null] : "Slot " + (i + 1)); }));
   const body = el("tbody");
   for (let r = 1; r <= rounds; r++) {
     const tr = el("tr",{}, el("td",{class:"rd"}, String(r)));
     for (let sl = 1; sl <= slotsN; sl++) {
-      const p = cell[r + "-" + sl], orig = d.slots[sl];
+      const p = cell[r + "-" + sl], orig = own[sl];
       if (!p) { tr.append(el("td",{class:"dc"}, "")); continue; }
       const traded = orig != null && p.rid !== orig;
       tr.append(el("td",{class:"dc " + p.pos, title: traded ? "Traded pick: originally " + teamOf(orig).name : ""},
