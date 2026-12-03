@@ -7,46 +7,6 @@
       "date": "2026-10-12T17:02:17.688Z"
     }
   ],
-  "power": [
-    {
-      "roster_id": 9,
-      "blurb": ""
-    },
-    {
-      "roster_id": 6,
-      "blurb": ""
-    },
-    {
-      "roster_id": 3,
-      "blurb": ""
-    },
-    {
-      "roster_id": 5,
-      "blurb": ""
-    },
-    {
-      "roster_id": 1,
-      "blurb": ""
-    },
-    {
-      "roster_id": 2,
-      "blurb": ""
-    },
-    {
-      "roster_id": 4,
-      "blurb": ""
-    },
-    {
-      "roster_id": 8,
-      "blurb": ""
-    },
-    {
-      "roster_id": 10,
-      "blurb": ""
-    },
-    {
-      "roster_id": 7,
-      "blurb": ""
-    }
-  ]
+  "power": [],
+  "hidden": []
 }
