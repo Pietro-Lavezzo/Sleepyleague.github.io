@@ -1762,7 +1762,7 @@ function bracketBody(b, kind, seeds, base){
     box.append(el("div",{class:"bh",style:"left:" + (r - 1) * (BW + GAP) + "px;width:" + BW + "px;top:0"},
       r === maxR ? "Finals" : "Round " + r, el("small",{}, wk.length > 1 ? "Weeks " + wk[0] + "–" + wk[wk.length - 1] : "Week " + wk[0])));
   }
-  const cell = id => el("span",{class:"who"}, el("span",{class:"av"}, avatar(teamOf(id)), seeds && seeds[id] ? el("span",{class:"seed"}, String(seeds[id] - base)) : null), teamLink(id, teamOf(id).name));
+  const cell = id => el("span",{class:"who"}, el("span",{class:"av"}, avatar(teamOf(id)), seeds && seeds[id] ? el("span",{class:"seed"}, String(seeds[id])) : null), teamLink(id, teamOf(id).name));
   const row = (e, k, r) => {
     const id = e[k], from = e[k + "_from"];
     let who;
