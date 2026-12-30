@@ -137,10 +137,16 @@ summary{padding:12px 14px;cursor:pointer;font-weight:600;display:flex;justify-co
 .bwrap{overflow-x:auto;padding:6px 12px 14px}
 .bpos{position:relative}
 .bpos .bm{position:absolute;margin:0}
-.bpos .bh{position:absolute}
-.bpos .bn{position:absolute;font-size:11px;color:var(--gold)}
-.bpos .t{height:29px;box-sizing:border-box}
-.bpos .t .tlink{min-width:0}
+.bpos .bh{position:absolute;text-align:center;font-weight:600;color:var(--chalk);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.bpos .bh small{display:block;font-weight:400;text-transform:none;color:var(--chalk-dim);font-size:11px}
+.bpos .bn{position:absolute;text-align:center;font-weight:600;font-size:13px}
+.bpos .t{height:36px;box-sizing:border-box}
+.bpos .t.byerow{justify-content:center;color:var(--chalk-dim);font-size:12px;letter-spacing:.08em}
+.bpos .who{display:flex;align-items:center;gap:8px;min-width:0}
+.bpos .who .tlink{min-width:0}
+.bpos .av{position:relative;flex:none;display:inline-block;width:22px;height:22px}
+.bpos .av img,.bpos .av .ph{width:22px;height:22px;border-radius:50%;object-fit:cover;background:var(--ink)}
+.bpos .seed{position:absolute;right:-5px;bottom:-5px;min-width:13px;height:13px;border-radius:7px;background:var(--gold);color:var(--ink);font-size:9px;font-weight:700;line-height:13px;text-align:center}
 .byetag{font-size:10px;letter-spacing:.06em;color:var(--gold)}
 .dgrid{min-width:max-content}
 .dgrid th,.dgrid td{text-align:left;padding:6px 8px;font-size:12px;vertical-align:top;min-width:112px;max-width:140px}
@@ -1713,13 +1719,24 @@ function scoreFor(rid, r, maxR){
   return show ? pts : null;
 }
 const ord = n => n + (n === 3 ? "rd" : n === 2 ? "nd" : "th");
-function bracketBody(b, kind){
-  const BW = 176, GAP = 36, H = 76, MH = 58, BH = 29, TOP = 24;
+function projFor(rid, r, maxR){
+  const wk = roundWeeks(r, maxR);
+  if (!S.projOk || wk.length !== 1 || wk[0] !== S.week || wk[0] <= lastRecapWeek()) return null;
+  const m = (S.weekCache[wk[0]] || []).find(x => x.roster_id === rid);
+  return m ? liveTeam(m) : null;
+}
+function elbow(x1, y1, x2, y2, xm){
+  if (Math.abs(y1 - y2) < 1) return "M" + x1 + " " + y1 + " H" + x2;
+  const d = y2 > y1 ? 1 : -1, r = Math.min(10, Math.abs(y2 - y1) / 2, xm - x1);
+  return "M" + x1 + " " + y1 + " H" + (xm - r) + " Q" + xm + " " + y1 + " " + xm + " " + (y1 + d * r) + " V" + (y2 - d * r) + " Q" + xm + " " + y2 + " " + (xm + r) + " " + y2 + " H" + x2;
+}
+function bracketBody(b, kind, seeds, base){
+  const BW = 176, GAP = 40, H = 92, MH = 74, TOP = 42;
   const maxR = Math.max(...b.map(e => e.r)), byM = {};
   b.forEach(e => byM[e.m] = e);
   const root = b.find(e => e.p === 1) || b.filter(e => e.r === maxR).sort((x,y) => x.m - y.m)[0];
   const nodes = [], seen = new Set(); let leaf = 0;
-  /* Walk the winners' path back from the final. A team that appears directly in a later round skipped the earlier one: a bye. */
+  /* Walk the winners' path back from the final. A team that shows up directly in a later round skipped the earlier one: a bye. */
   const walk = e => {
     seen.add(e.m);
     const kids = [];
@@ -1733,38 +1750,43 @@ function bracketBody(b, kind){
     nodes.push(n); return n;
   };
   if (root) walk(root);
-  const treeH = leaf * H, extras = b.filter(e => !seen.has(e.m)).sort((x,y) => x.r - y.r || x.m - y.m);
-  extras.forEach((e,i) => nodes.push({ e, col: e.r - 1, kids: [], y: treeH + 36 + i * H + H / 2 }));
-  const W = maxR * BW + (maxR - 1) * GAP, Ht = TOP + treeH + (extras.length ? 36 + extras.length * H : 0);
+  const treeH = leaf * H, extras = b.filter(e => !seen.has(e.m)).sort((x,y) => x.r - y.r || x.m - y.m), cnt = {};
+  extras.forEach(e => { const i = cnt[e.r] = (cnt[e.r] || 0); cnt[e.r]++; nodes.push({ e, col: e.r - 1, kids: [], y: treeH + 40 + i * H + H / 2 }); });
+  const rowsEx = Math.max(0, ...Object.values(cnt));
+  const W = maxR * BW + (maxR - 1) * GAP, Ht = TOP + treeH + (rowsEx ? 40 + rowsEx * H : 0);
   const box = el("div",{class:"bpos",style:"width:" + W + "px;height:" + Ht + "px"});
   const svg = sv("svg",{width:W,height:Ht,style:"position:absolute;left:0;top:0;pointer-events:none"});
   box.append(svg);
-  for (let r = 1; r <= maxR; r++) box.append(el("div",{class:"bh",style:"left:" + (r - 1) * (BW + GAP) + "px;top:0"}, r === maxR ? "Final round" : "Round " + r));
+  for (let r = 1; r <= maxR; r++) {
+    const wk = roundWeeks(r, maxR);
+    box.append(el("div",{class:"bh",style:"left:" + (r - 1) * (BW + GAP) + "px;width:" + BW + "px;top:0"},
+      r === maxR ? "Finals" : "Round " + r, el("small",{}, wk.length > 1 ? "Weeks " + wk[0] + "–" + wk[wk.length - 1] : "Week " + wk[0])));
+  }
+  const cell = id => el("span",{class:"who"}, el("span",{class:"av"}, avatar(teamOf(id)), seeds && seeds[id] ? el("span",{class:"seed"}, String(seeds[id] - base)) : null), teamLink(id, teamOf(id).name));
   const row = (e, k, r) => {
     const id = e[k], from = e[k + "_from"];
-    const who = id != null ? teamLink(id, teamOf(id).name)
-      : from ? el("span",{class:"owner"}, (from.w != null ? "Winner" : "Loser") + " of #" + (from.w != null ? from.w : from.l))
-      : el("span",{class:"owner"}, "To be decided");
-    const sc = id != null ? scoreFor(id, r, maxR) : null;
-    return el("div",{class:"t" + (id != null && e.w === id ? " w" : id != null && e.l === id ? " l" : "")}, who, sc != null ? el("span",{class:"pts"}, fmt(sc)) : null);
-  };
-  nodes.forEach(n => {
-    n.kids.forEach(c => {
-      const x1 = c.col * (BW + GAP) + BW, y1 = TOP + c.y, x2 = n.col * (BW + GAP), y2 = TOP + n.y;
-      svg.append(sv("path",{d:"M" + x1 + " " + y1 + " H" + (x2 - GAP / 2) + " V" + y2 + " H" + x2, fill:"none",
-        stroke: c.e && c.e.w != null ? "#e8b13a" : "rgba(242,239,228,.35)", "stroke-width": 1.5}));
-    });
-  });
-  nodes.forEach(n => {
-    const x = n.col * (BW + GAP), h = n.bye ? BH : MH, top = TOP + n.y - h / 2;
-    if (n.bye) {
-      box.append(el("div",{class:"bm",style:"left:" + x + "px;top:" + top + "px;width:" + BW + "px;height:" + h + "px"},
-        el("div",{class:"t"}, teamLink(n.id, teamOf(n.id).name), el("span",{class:"byetag"}, "BYE"))));
-      return;
+    let who;
+    if (id != null) who = cell(id);
+    else {
+      const fe = from ? byM[from.w != null ? from.w : from.l] : null, c = fe ? [fe.t1, fe.t2].filter(x => x != null) : [];
+      who = el("span",{class:"who"}, el("span",{class:"av"}, el("div",{class:"ph"})), el("span",{class:"owner"},
+        c.length === 2 ? c.map(x => teamOf(x).name).join(" / ") : from ? (from.w != null ? "Winner" : "Loser") + " of #" + (from.w != null ? from.w : from.l) : "To be decided"));
     }
-    const e = n.e, label = e.p ? (e.p === 1 ? (kind === "w" ? "Championship" : "Consolation final") : ord(e.p) + " place game") : null;
-    if (label) box.append(el("div",{class:"bn",style:"left:" + x + "px;top:" + (top - 15) + "px"}, label));
-    box.append(el("div",{class:"bm",style:"left:" + x + "px;top:" + top + "px;width:" + BW + "px;height:" + h + "px"}, row(e, "t1", e.r), row(e, "t2", e.r)));
+    const sc = id != null ? scoreFor(id, r, maxR) : null, pr = id != null ? projFor(id, r, maxR) : null;
+    return el("div",{class:"t" + (id != null && e.w === id ? " w" : id != null && e.l === id ? " l" : "")}, who,
+      sc != null || pr != null ? el("span",{class:"pts"}, sc != null ? fmt(sc) : "", pr != null ? el("small",{class:"proj"}, fmt(pr)) : null) : null);
+  };
+  nodes.forEach(n => n.kids.forEach(c => {
+    const x1 = c.col * (BW + GAP) + BW, x2 = n.col * (BW + GAP);
+    svg.append(sv("path",{d:elbow(x1, TOP + c.y, x2, TOP + n.y, x2 - GAP / 2), fill:"none",
+      stroke: c.e && c.e.w != null ? "#e8b13a" : "rgba(242,239,228,.35)", "stroke-width": 1.5}));
+  }));
+  nodes.forEach(n => {
+    const x = n.col * (BW + GAP), top = TOP + n.y - MH / 2, st = "left:" + x + "px;top:" + top + "px;width:" + BW + "px;height:" + MH + "px";
+    if (n.bye) { box.append(el("div",{class:"bm",style:st}, el("div",{class:"t"}, cell(n.id)), el("div",{class:"t byerow"}, "BYE"))); return; }
+    const e = n.e, label = e.p ? (e.p === 1 && kind === "w" ? "🏆 Championship" : ord(base + e.p) + " Place") : null;
+    if (label) box.append(el("div",{class:"bn",style:"left:" + x + "px;width:" + BW + "px;top:" + (top - 19) + "px"}, label));
+    box.append(el("div",{class:"bm",style:st}, row(e, "t1", e.r), row(e, "t2", e.r)));
   });
   return el("div",{class:"bwrap"}, box);
 }
@@ -1777,10 +1799,22 @@ function renderBrackets(){
   const seeds = (list, from) => el("div",{class:"grp"}, list.map((x,i) => el("div",{class:"row"},
     el("span",{class:"n"}, el("span",{class:"pos"}, "#" + (from + i + 1)), teamLink(x.id, teamOf(x.id).name)),
     el("span",{class:"pts"}, x.s.W + "-" + x.s.L + (x.s.T ? "-" + x.s.T : "")))));
+  const rank = {}; order.forEach((x,i) => rank[x.id] = i + 1);
+  /* Seed badges come from the final regular-season order. They are shown only when they agree with the bracket itself:
+     bye teams must be the top seeds, and every team must sit on the right side of the playoff cut. */
+  const seedsFor = (b, kind) => {
+    const ids = new Set(), byes = new Set();
+    b.forEach(e => ["t1","t2"].forEach(k => { if (e[k] != null) { ids.add(e[k]); if (e.r > 1 && !e[k + "_from"]) byes.add(e[k]); } }));
+    if (!ids.size || !slots) return null;
+    const bs = kind === "w" ? 0 : slots;
+    if (![...ids].every(id => kind === "w" ? rank[id] <= slots : rank[id] > slots)) return null;
+    if (![...byes].every(id => rank[id] - bs <= byes.size)) return null;
+    return rank;
+  };
   const make = (key, title, b, kind, projList, from) => {
     const champ = kind === "w" && b.find(e => e.p === 1 && e.w != null);
     const sub = champ ? "🏆 " + teamOf(champ.w).name : filled(b) ? "Updates after each week" : "Projected from current standings";
-    const body = filled(b) ? bracketBody(b, kind) : el("div",{}, seeds(projList, from), el("p",{class:"note",style:"padding:0 14px 12px"}, "The bracket appears here once the playoffs are set."));
+    const body = filled(b) ? bracketBody(b, kind, seedsFor(b, kind), kind === "w" ? 0 : slots) : el("div",{}, seeds(projList, from), el("p",{class:"note",style:"padding:0 14px 12px"}, "The bracket appears here once the playoffs are set."));
     return keepOpen(el("details",{}, el("summary",{}, el("span",{}, title), el("span",{class:"owner"}, sub)), body), "brk-" + key, true);
   };
   const out = [];
